@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modelos de Linguagem</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+:root { --bg: #f5f6fa; --fg: #1a1a2e; --heading: #0f3460; --muted: #666; --card: #fff; --border: #eee; --hover: #f8f9fd; --th-bg: #0f3460; --th-fg: #fff; --input-bg: #fff; --input-border: #ccc; --panel-bg: #fff; --panel-border: #ccc; --shadow: rgba(0,0,0,.12); --opt-hover: #eef1f7; --free: #1b7a1b; --tag-text-bg: #e3f2fd; --tag-text-fg: #1565c0; --tag-img-bg: #fce4ec; --tag-img-fg: #c62828; --tag-audio-bg: #f3e5f5; --tag-audio-fg: #7b1fa2; --tag-video-bg: #e8f5e9; --tag-video-fg: #2e7d32; --tag-code-bg: #fff3e0; --tag-code-fg: #e65100 }
+body.dark { --bg: #0d1117; --fg: #e6edf3; --heading: #58a6ff; --muted: #8b949e; --card: #161b22; --border: #30363d; --hover: #1c2128; --th-bg: #1c2128; --th-fg: #e6edf3; --input-bg: #0d1117; --input-border: #30363d; --panel-bg: #161b22; --panel-border: #30363d; --shadow: rgba(0,0,0,.6); --opt-hover: #1c2128; --free: #3fb950; --tag-text-bg: #0c2d6b; --tag-text-fg: #58a6ff; --tag-img-bg: #4a1a2e; --tag-img-fg: #f871b0; --tag-audio-bg: #2a1a4e; --tag-audio-fg: #c084fc; --tag-video-bg: #0a3a2e; --tag-video-fg: #56d364; --tag-code-bg: #3a2a1e; --tag-code-fg: #f0883e }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--fg); padding: 24px; transition: background .2s, color .2s }
+h1 { font-size: 22px; margin-bottom: 20px; color: var(--heading) }
+h1 small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 8px }
+
+/* Filters bar */
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: flex-end; position: sticky; top: 0; z-index: 100; background: var(--bg); padding-top: 8px; padding-bottom: 14px; box-shadow: 0 6px 12px -10px var(--shadow) }
+.filter-group { display: flex; flex-direction: column; gap: 3px; min-width: 140px; flex: 1 1 160px }
+.filter-group.slider { flex: 2 1 280px; min-width: 280px }
+.filter-group label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); letter-spacing: .5px }
+
+/* Custom dropdown */
+.dropdown-wrap { position: relative }
+.dropdown-trigger { width: 100%; padding: 6px 28px 6px 8px; border: 1px solid var(--input-border); border-radius: 5px; background: var(--input-bg); cursor: pointer; font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; color: var(--fg) }
+.dropdown-trigger::after { content: '▾'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--muted) }
+.dropdown-trigger.open::after { content: '▴' }
+.dropdown-panel { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 0 0 5px 5px; max-height: 260px; overflow-y: auto; box-shadow: 0 4px 12px var(--shadow); margin-top: -1px }
+.dropdown-panel.open { display: block }
+.dropdown-panel input[type="text"] { width: 100%; padding: 6px 8px; border: none; border-bottom: 1px solid var(--border); font-size: 12.5px; outline: none; position: sticky; top: 0; background: var(--panel-bg); color: var(--fg) }
+.dropdown-panel input[type="text"]:focus { border-bottom-color: var(--heading) }
+.dropdown-option { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 12.5px; cursor: pointer; color: var(--fg) }
+.dropdown-option:hover { background: var(--opt-hover) }
+.dropdown-option input[type="checkbox"] { margin: 0; flex-shrink: 0 }
+.dropdown-option .count { margin-left: auto; color: var(--muted); font-size: 11px }
+.dropdown-actions { display: flex; gap: 4px; padding: 5px 8px; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--panel-bg) }
+.dropdown-actions button { flex: 1; padding: 3px 6px; font-size: 11px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--input-bg); cursor: pointer; color: var(--fg) }
+.dropdown-actions button:hover { background: var(--opt-hover) }
+
+/* Range slider */
+.range-wrap { display: flex; align-items: center; gap: 4px; min-width: 260px }
+.range-wrap input[type="range"] { flex: 1; min-width: 0; height: 4px; -webkit-appearance: none; appearance: none; background: var(--input-border); border-radius: 2px; outline: none }
+.range-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--heading); cursor: pointer; border: 2px solid var(--card); box-shadow: 0 1px 3px var(--shadow) }
+.range-input { width: 56px; padding: 2px 4px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--input-bg); color: var(--fg); font-size: 11.5px; text-align: center; outline: none; flex-shrink: 0 }
+.range-input:focus { border-color: var(--heading) }
+
+/* Table */
+.table-wrap { background: var(--card); border-radius: 8px; box-shadow: 0 1px 4px var(--shadow) }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 1300px }
+thead { position: sticky; top: var(--stick-top, 0); z-index: 90 }
+th { background: var(--th-bg); color: var(--th-fg); padding: 9px 8px; text-align: center; font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none }
+th:hover { filter: brightness(1.2) }
+th .sort { margin-left: 4px; opacity: .4; font-size: 10px }
+th .sort.active { opacity: 1 }
+th .sort-order { display: inline-block; min-width: 14px; height: 14px; line-height: 14px; text-align: center; font-size: 9px; font-weight: 700; background: rgba(255,255,255,.2); border-radius: 3px; margin-left: 2px; vertical-align: middle }
+
+td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; text-align: center }
+tr:hover td { background: var(--hover) }
+tr.hidden { display: none }
+.family-cell { font-weight: 600; color: var(--heading); font-size: 11px; text-transform: uppercase; letter-spacing: .3px }
+.model-cell { font-weight: 500 }
+.cost-free { color: var(--free); font-weight: 600 }
+.tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10.5px; margin: 1px 0 }
+.tag-text { background: var(--tag-text-bg); color: var(--tag-text-fg) }
+.tag-image { background: var(--tag-img-bg); color: var(--tag-img-fg) }
+.tag-audio { background: var(--tag-audio-bg); color: var(--tag-audio-fg) }
+.tag-video { background: var(--tag-video-bg); color: var(--tag-video-fg) }
+.tag-code { background: var(--tag-code-bg); color: var(--tag-code-fg) }
+.context-cell { white-space: nowrap }
+.params-cell { font-size: 11.5px; color: var(--muted) }
+.bench-cell { font-size: 12px; font-weight: 600; color: var(--heading); white-space: nowrap }
+.destaque-cell { font-size: 11.5px; color: var(--fg); max-width: 200px; opacity: .8 }
+
+/* Stats bar */
+.stats { font-size: 12px; color: var(--muted); margin-bottom: 10px }
+.stats span { font-weight: 600; color: var(--heading) }
+
+/* Theme toggle */
+.theme-btn { position: fixed; bottom: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--th-bg); color: var(--th-fg); font-size: 20px; cursor: pointer; box-shadow: 0 2px 8px var(--shadow); z-index: 200; display: flex; align-items: center; justify-content: center; transition: transform .15s }
+.theme-btn:hover { transform: scale(1.1) }
+</style>
+</head>
+<body>
+
+<h1>Modelos de Linguagem <small>Comparativo de preços e capacidades</small></h1>
+
+<div class="stats" id="stats"></div>
+
+<div class="filters" id="filters">
+  <div class="filter-group">
+    <label>Família</label>
+    <div class="dropdown-wrap" data-filter="familia"></div>
+  </div>
+  <div class="filter-group">
+    <label>Modelo</label>
+    <div class="dropdown-wrap" data-filter="modelo"></div>
+  </div>
+  <div class="filter-group">
+    <label>Contexto</label>
+    <div class="dropdown-wrap" data-filter="contexto"></div>
+  </div>
+  <div class="filter-group">
+    <label>Input</label>
+    <div class="dropdown-wrap" data-filter="input"></div>
+  </div>
+  <div class="filter-group">
+    <label>Output</label>
+    <div class="dropdown-wrap" data-filter="output"></div>
+  </div>
+  <div class="filter-group slider">
+    <label>Custo Entrada (US$ / 1M tokens)</label>
+    <div class="range-wrap">
+      <input type="number" id="costInMinInput" min="0" max="30" step="0.01" value="0" class="range-input">
+      <input type="range" id="costInMin" min="0" max="30" step="0.01" value="0">
+      <span style="font-size:11px;color:var(--muted)">—</span>
+      <input type="range" id="costInMax" min="0" max="30" step="0.01" value="30">
+      <input type="number" id="costInMaxInput" min="0" max="30" step="0.01" value="30" class="range-input">
+    </div>
+  </div>
+  <div class="filter-group slider">
+    <label>Custo Saída (US$ / 1M tokens)</label>
+    <div class="range-wrap">
+      <input type="number" id="costOutMinInput" min="0" max="180" step="0.01" value="0" class="range-input">
+      <input type="range" id="costOutMin" min="0" max="180" step="0.01" value="0">
+      <span style="font-size:11px;color:var(--muted)">—</span>
+      <input type="range" id="costOutMax" min="0" max="180" step="0.01" value="180">
+      <input type="number" id="costOutMaxInput" min="0" max="180" step="0.01" value="180" class="range-input">
+    </div>
+  </div>
+</div>
+
+<div style="font-size:11px;color:#888;margin-bottom:6px">Clique em uma coluna para classificar. <strong>Shift+clique</strong> em outra coluna para adicionar camada de ordenação (como Excel).</div>
+<div class="table-wrap">
+<table id="modelTable">
+  <thead>
+    <tr>
+      <th data-col="familia">Família <span class="sort">▲</span></th>
+      <th data-col="modelo">Modelo</th>
+      <th data-col="custo_in">Custo Entrada</th>
+      <th data-col="custo_out">Custo Saída</th>
+      <th data-col="custo_cache">Cache Leitura</th>
+      <th data-col="custo_cache_write">Cache Escrita</th>
+      <th data-col="contexto">Contexto</th>
+      <th data-col="params_total">Params Total</th>
+      <th data-col="params_ativos">Params Ativos</th>
+      <th data-col="swe_verified">SWE-bench <br><small style="font-weight:400;opacity:.8">Verified</small></th>
+      <th data-col="terminal_bench">Terminal<br><small style="font-weight:400;opacity:.8">Bench</small></th>
+      <th data-col="input">Input</th>
+      <th data-col="output">Output</th>
+      <th data-col="destaque">Destaque</th>
+    </tr>
+  </thead>
+  <tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<script>
+const DATA = [
+  { familia:"Big Pickle", modelo:"Big Pickle", custo_in:0, custo_out:0, custo_cache:0, custo_cache_write:null, contexto:"200K", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Raciocínio, tool use, agente principal" },
+  { familia:"DeepSeek", modelo:"DeepSeek V4 Pro", custo_in:1.74, custo_out:3.48, custo_cache:0.145, custo_cache_write:null, contexto:"1M", params_total:"1.6T", params_ativos:"49B (MoE)", swe_verified:80.6, terminal_bench:67.9, input:["texto"], output:["texto"], destaque:"Flagship, raciocínio profundo, exatas" },
+  { familia:"DeepSeek", modelo:"DeepSeek V4 Flash", custo_in:0.14, custo_out:0.28, custo_cache:0.028, custo_cache_write:null, contexto:"1M", params_total:"284B", params_ativos:"13B (MoE)", swe_verified:79.0, terminal_bench:56.9, input:["texto"], output:["texto"], destaque:"Leve, rápido, ótimo custo-benefício" },
+  { familia:"MiMo", modelo:"MiMo-V2.5", custo_in:0, custo_out:0, custo_cache:0, custo_cache_write:null, contexto:"1M", params_total:"310B", params_ativos:"15B (MoE)", swe_verified:null, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto"], destaque:"Multimodal nativo (visão + áudio), contexto gigante gratuito" },
+  { familia:"Laguna", modelo:"Laguna S 2.1", custo_in:0, custo_out:0, custo_cache:0, custo_cache_write:null, contexto:"1M", params_total:"118B", params_ativos:"8B (MoE)", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Foco em código, contexto longo" },
+  { familia:"Ling", modelo:"Ling-3.0-flash", custo_in:0, custo_out:0, custo_cache:0, custo_cache_write:null, contexto:"1M", params_total:"124B", params_ativos:"5.1B (MoE)", swe_verified:null, terminal_bench:null, input:["texto","código"], output:["texto"], destaque:"Leve, rápido, bom para código" },
+  { familia:"North", modelo:"North Mini Code", custo_in:0, custo_out:0, custo_cache:0, custo_cache_write:null, contexto:"256K", params_total:"30B", params_ativos:"3B (MoE)", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Especialista em código, extremamente leve" },
+  { familia:"Nemotron", modelo:"Nemotron 3 Ultra", custo_in:0, custo_out:0, custo_cache:0, custo_cache_write:null, contexto:"1M", params_total:"550B", params_ativos:"55B (MoE)", swe_verified:70.7, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Open-weight, forte em STEM e código" },
+  { familia:"MiniMax", modelo:"MiniMax M3", custo_in:0.30, custo_out:1.20, custo_cache:0.06, custo_cache_write:null, contexto:"1M", params_total:"428B", params_ativos:"23B (MoE)", swe_verified:80.5, terminal_bench:66.0, input:["texto","imagem","vídeo"], output:["texto"], destaque:"Multimodal (visão + vídeo), contexto longo" },
+  { familia:"MiniMax", modelo:"MiniMax M2.7", custo_in:0.30, custo_out:1.20, custo_cache:0.06, custo_cache_write:null, contexto:"205K", params_total:"230B", params_ativos:"10B (MoE)", swe_verified:null, terminal_bench:57.0, input:["texto"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"MiniMax", modelo:"MiniMax M2.5", custo_in:0.30, custo_out:1.20, custo_cache:0.06, custo_cache_write:null, contexto:"200K", params_total:"230B", params_ativos:"10B (MoE)", swe_verified:80.2, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"GLM (Zhipu)", modelo:"GLM-5.2", custo_in:1.40, custo_out:4.40, custo_cache:0.26, custo_cache_write:null, contexto:"1M", params_total:"~753B", params_ativos:"~40B (MoE)", swe_verified:80.0, terminal_bench:81.0, input:["texto"], output:["texto"], destaque:"Open-weight, líder em coding agents, contexto 1M" },
+  { familia:"GLM (Zhipu)", modelo:"GLM-5.1", custo_in:1.40, custo_out:4.40, custo_cache:0.26, custo_cache_write:null, contexto:"205K", params_total:"754B", params_ativos:"~40B (MoE)", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Iteração sobre GLM-5" },
+  { familia:"GLM (Zhipu)", modelo:"GLM-5", custo_in:1.00, custo_out:3.20, custo_cache:0.20, custo_cache_write:null, contexto:"200K", params_total:"744B", params_ativos:"40B (MoE)", swe_verified:77.8, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Open-weight, forte em chinês e inglês" },
+  { familia:"Kimi (Moonshot)", modelo:"Kimi K2.7 Code", custo_in:0.95, custo_out:4.00, custo_cache:0.19, custo_cache_write:null, contexto:"256K", params_total:"1T", params_ativos:"32B (MoE)", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Especialista em código" },
+  { familia:"Kimi (Moonshot)", modelo:"Kimi K3", custo_in:3.00, custo_out:15.00, custo_cache:0.30, custo_cache_write:null, contexto:"1M", params_total:"~2.8T", params_ativos:"~104B (MoE)", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Flagship, multimodal (visão), contexto longo" },
+  { familia:"Kimi (Moonshot)", modelo:"Kimi K2.6", custo_in:0.95, custo_out:4.00, custo_cache:0.16, custo_cache_write:null, contexto:"256K", params_total:"1T", params_ativos:"32B (MoE)", swe_verified:80.2, terminal_bench:66.7, input:["texto"], output:["texto"], destaque:"Propósito geral" },
+  { familia:"Kimi (Moonshot)", modelo:"Kimi K2.5", custo_in:0.60, custo_out:3.00, custo_cache:0.10, custo_cache_write:null, contexto:"256K", params_total:"1T", params_ativos:"32B (MoE)", swe_verified:76.8, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"Qwen (Alibaba)", modelo:"Qwen3.7 Max", custo_in:2.50, custo_out:7.50, custo_cache:0.50, custo_cache_write:3.125, contexto:"1M", params_total:"", params_ativos:"", swe_verified:80.4, terminal_bench:69.7, input:["texto"], output:["texto"], destaque:"Flagship, raciocínio, contexto longo" },
+  { familia:"Qwen (Alibaba)", modelo:"Qwen3.7 Plus", custo_in:0.40, custo_out:1.60, custo_cache:0.04, custo_cache_write:0.50, contexto:"1M", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Multimodal (visão)" },
+  { familia:"Qwen (Alibaba)", modelo:"Qwen3.6 Plus", custo_in:0.50, custo_out:3.00, custo_cache:0.05, custo_cache_write:0.625, contexto:"1M", params_total:"", params_ativos:"", swe_verified:78.8, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"Qwen (Alibaba)", modelo:"Qwen3.5 Plus", custo_in:0.20, custo_out:1.20, custo_cache:0.02, custo_cache_write:0.25, contexto:"1M", params_total:"", params_ativos:"", swe_verified:76.2, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Fable 5", custo_in:10.00, custo_out:50.00, custo_cache:1.00, custo_cache_write:12.50, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:95.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Flagship, criatividade, tool use" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Opus 5", custo_in:5.00, custo_out:25.00, custo_cache:0.50, custo_cache_write:6.25, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Raciocínio profundo, tarefas complexas" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Opus 4.8", custo_in:5.00, custo_out:25.00, custo_cache:0.50, custo_cache_write:6.25, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:88.6, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Iteração do Opus 4" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Opus 4.7", custo_in:5.00, custo_out:25.00, custo_cache:0.50, custo_cache_write:6.25, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:87.6, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Iteração do Opus 4" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Opus 4.6", custo_in:5.00, custo_out:25.00, custo_cache:0.50, custo_cache_write:6.25, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:80.8, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Iteração do Opus 4" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Opus 4.5", custo_in:5.00, custo_out:25.00, custo_cache:0.50, custo_cache_write:6.25, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:80.9, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Versão anterior" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Sonnet 5", custo_in:2.00, custo_out:10.00, custo_cache:0.20, custo_cache_write:2.50, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:85.2, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Equilíbrio velocidade/qualidade" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Sonnet 4.6", custo_in:3.00, custo_out:15.00, custo_cache:0.30, custo_cache_write:3.75, contexto:"1M (128K out)", params_total:"", params_ativos:"", swe_verified:79.6, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Iteração do Sonnet 4" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Sonnet 4.5 (≤ 200K)", custo_in:3.00, custo_out:15.00, custo_cache:0.30, custo_cache_write:3.75, contexto:"200K", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Versão anterior — abaixo do threshold" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Sonnet 4.5 (> 200K)", custo_in:6.00, custo_out:22.50, custo_cache:0.60, custo_cache_write:7.50, contexto:"200K", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Versão anterior — acima do threshold" },
+  { familia:"Claude (Anthropic)", modelo:"Claude Haiku 4.5", custo_in:1.00, custo_out:5.00, custo_cache:0.10, custo_cache_write:1.25, contexto:"200K", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Rápido e barato" },
+  { familia:"Gemini (Google)", modelo:"Gemini 3.6 Flash", custo_in:1.50, custo_out:7.50, custo_cache:0.15, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto","imagem"], destaque:"Multimodal completo, rápido, contexto longo" },
+  { familia:"Gemini (Google)", modelo:"Gemini 3.5 Flash", custo_in:1.50, custo_out:9.00, custo_cache:0.15, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto","imagem"], destaque:"Multimodal completo" },
+  { familia:"Gemini (Google)", modelo:"Gemini 3.5 Flash Lite", custo_in:0.30, custo_out:2.50, custo_cache:0.03, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto"], destaque:"Versão econômica do Flash" },
+  { familia:"Gemini (Google)", modelo:"Gemini 3.1 Pro (≤ 200K)", custo_in:2.00, custo_out:12.00, custo_cache:0.20, custo_cache_write:null, contexto:"1M (2M)", params_total:"", params_ativos:"", swe_verified:80.6, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto","imagem"], destaque:"Capacidade analítica — abaixo do threshold" },
+  { familia:"Gemini (Google)", modelo:"Gemini 3.1 Pro (> 200K)", custo_in:4.00, custo_out:18.00, custo_cache:0.40, custo_cache_write:null, contexto:"1M (2M)", params_total:"", params_ativos:"", swe_verified:80.6, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto","imagem"], destaque:"Capacidade analítica — acima do threshold" },
+  { familia:"Gemini (Google)", modelo:"Gemini 3 Flash", custo_in:0.50, custo_out:3.00, custo_cache:0.05, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem","vídeo","áudio"], output:["texto","imagem"], destaque:"Geração anterior do Flash" },
+  { familia:"Grok (xAI)", modelo:"Grok 4.5 (≤ 200K)", custo_in:2.00, custo_out:6.00, custo_cache:0.30, custo_cache_write:null, contexto:"500K", params_total:"1.5T", params_ativos:"", swe_verified:86.6, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Coding, raciocínio — abaixo do threshold" },
+  { familia:"Grok (xAI)", modelo:"Grok 4.5 (> 200K)", custo_in:4.00, custo_out:12.00, custo_cache:0.60, custo_cache_write:null, contexto:"500K", params_total:"1.5T", params_ativos:"", swe_verified:86.6, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Coding, raciocínio — acima do threshold" },
+  { familia:"Grok (xAI)", modelo:"Grok Build 0.1", custo_in:1.00, custo_out:2.00, custo_cache:0.20, custo_cache_write:null, contexto:"256K", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Coding agentic, sempre-on reasoning" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.6 Sol (≤ 272K)", custo_in:5.00, custo_out:30.00, custo_cache:0.50, custo_cache_write:6.25, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:88.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Flagship — abaixo do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.6 Sol (> 272K)", custo_in:10.00, custo_out:45.00, custo_cache:1.00, custo_cache_write:12.50, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:88.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Flagship — acima do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.6 Terra (≤ 272K)", custo_in:2.00, custo_out:12.00, custo_cache:0.20, custo_cache_write:2.50, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:84.3, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Meio-termo — abaixo do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.6 Terra (> 272K)", custo_in:4.00, custo_out:18.00, custo_cache:0.40, custo_cache_write:5.00, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:84.3, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Meio-termo — acima do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.6 Luna (≤ 272K)", custo_in:0.20, custo_out:1.20, custo_cache:0.02, custo_cache_write:0.25, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Mais leve dos 5.6 — abaixo do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.6 Luna (> 272K)", custo_in:0.40, custo_out:1.80, custo_cache:0.04, custo_cache_write:0.50, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Mais leve dos 5.6 — acima do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.5 (≤ 272K)", custo_in:5.00, custo_out:30.00, custo_cache:0.50, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:80.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Propósito geral — abaixo do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.5 (> 272K)", custo_in:10.00, custo_out:45.00, custo_cache:1.00, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:80.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Propósito geral — acima do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.5 Pro", custo_in:30.00, custo_out:180.00, custo_cache:30.00, custo_cache_write:null, contexto:"1M", params_total:"", params_ativos:"", swe_verified:81.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Premium, maior qualidade" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.4 (≤ 272K)", custo_in:2.50, custo_out:15.00, custo_cache:0.25, custo_cache_write:null, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:80.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Propósito geral — abaixo do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.4 (> 272K)", custo_in:5.00, custo_out:22.50, custo_cache:0.50, custo_cache_write:null, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:80.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Propósito geral — acima do threshold" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.4 Pro", custo_in:30.00, custo_out:180.00, custo_cache:30.00, custo_cache_write:null, contexto:"1.05M (128K out)", params_total:"", params_ativos:"", swe_verified:80.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Premium, raciocínio estendido" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.4 Mini", custo_in:0.75, custo_out:4.50, custo_cache:0.075, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Versão compacta para subagentes" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.4 Nano", custo_in:0.20, custo_out:1.25, custo_cache:0.02, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Versão mais leve e barata" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.3 Codex", custo_in:1.75, custo_out:14.00, custo_cache:0.175, custo_cache_write:null, contexto:"400K (125K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Especialista em código" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.3 Codex Spark", custo_in:1.75, custo_out:14.00, custo_cache:0.175, custo_cache_write:null, contexto:"128K", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Codex mais leve/rápido, 1000 tok/s" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.2", custo_in:1.75, custo_out:14.00, custo_cache:0.175, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:80.0, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.2 Codex", custo_in:1.75, custo_out:14.00, custo_cache:0.175, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Codex geração anterior" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.1", custo_in:1.07, custo_out:8.50, custo_cache:0.107, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.1 Codex", custo_in:1.07, custo_out:8.50, custo_cache:0.107, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Codex geração anterior" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.1 Codex Max", custo_in:1.25, custo_out:10.00, custo_cache:0.125, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Codex máximo, longo-horizonte" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5.1 Codex Mini", custo_in:0.25, custo_out:2.00, custo_cache:0.025, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Codex compacto e rápido" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5", custo_in:1.07, custo_out:8.50, custo_cache:0.107, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Geração anterior" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5 Codex", custo_in:1.07, custo_out:8.50, custo_cache:0.107, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto","imagem"], output:["texto"], destaque:"Codex geração anterior" },
+  { familia:"GPT (OpenAI)", modelo:"GPT-5 Nano", custo_in:0.05, custo_out:0.40, custo_cache:0.005, custo_cache_write:null, contexto:"400K (128K out)", params_total:"", params_ativos:"", swe_verified:null, terminal_bench:null, input:["texto"], output:["texto"], destaque:"Modelo mais compacto" }
+];
+
+// ── Render ──────────────────────────────────────────────────────────
+function fmt$(v) {
+  if (v === null || v === undefined) return '—';
+  if (v === 0) return '<span class="cost-free">Free</span>';
+  return '$ ' + v.toFixed(2).replace('.', ',');
+}
+
+function fmtTags(arr) {
+  if (!arr || arr.length === 0) return '—';
+  const map = { texto:'tag-text', imagem:'tag-image', áudio:'tag-audio', vídeo:'tag-video', código:'tag-code' };
+  return arr.map(t => `<span class="tag ${map[t]||''}">${t}</span>`).join(' ');
+}
+
+function render(rows) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td class="family-cell">${r.familia}</td>
+    <td class="model-cell">${r.modelo}</td>
+    <td>${fmt$(r.custo_in)}</td>
+    <td>${fmt$(r.custo_out)}</td>
+    <td>${fmt$(r.custo_cache)}</td>
+    <td>${fmt$(r.custo_cache_write)}</td>
+    <td class="context-cell">${r.contexto}</td>
+    <td class="params-cell">${r.params_total || '—'}</td>
+    <td class="params-cell">${r.params_ativos || '—'}</td>
+    <td class="bench-cell">${r.swe_verified != null ? r.swe_verified + '%' : '—'}</td>
+    <td class="bench-cell">${r.terminal_bench != null ? r.terminal_bench + '%' : '—'}</td>
+    <td>${fmtTags(r.input)}</td>
+    <td>${fmtTags(r.output)}</td>
+    <td class="destaque-cell">${r.destaque || '—'}</td>
+  </tr>`).join('');
+  document.getElementById('stats').innerHTML =
+    'Exibindo <span>' + rows.length + '</span> de <span>' + DATA.length + '</span> modelos';
+}
+
+// ── Filters state ──────────────────────────────────────────────────
+const sel = {
+  familia: new Set(), modelo: new Set(), contexto: new Set(), input: new Set(), output: new Set(),
+  costInMin: 0, costInMax: 30, costOutMin: 0, costOutMax: 180
+};
+
+function getUniq(col) {
+  const vals = new Set();
+  DATA.forEach(r => {
+    if (col === 'input' || col === 'output') {
+      (r[col]||[]).forEach(v => { if (v) vals.add(v) });
+    } else {
+      const v = r[col];
+      if (v) vals.add(v);
+    }
+  });
+  return [...vals].sort();
+}
+
+function buildDropdowns() {
+  ['familia','modelo','contexto','input','output'].forEach(col => {
+    const wrap = document.querySelector(`.dropdown-wrap[data-filter="${col}"]`);
+    const items = (col === 'familia') ? [...new Set(DATA.map(r => r.familia))].sort()
+              : (col === 'modelo') ? DATA.map(r => r.modelo)
+              : getUniq(col);
+    const trigger = document.createElement('div');
+    trigger.className = 'dropdown-trigger';
+    trigger.textContent = 'Todos';
+    const panel = document.createElement('div');
+    panel.className = 'dropdown-panel';
+    const search = document.createElement('input');
+    search.type = 'text';
+    search.placeholder = 'Pesquisar...';
+    const list = document.createElement('div');
+    let allChecked = true;
+    items.forEach(v => {
+      const opt = document.createElement('label');
+      opt.className = 'dropdown-option';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      cb.dataset.value = v;
+      opt.appendChild(cb);
+      const span = document.createElement('span');
+      span.textContent = v;
+      opt.appendChild(span);
+      const cnt = document.createElement('span');
+      cnt.className = 'count';
+      cnt.textContent = countBy(col, v);
+      opt.appendChild(cnt);
+      list.appendChild(opt);
+      cb.addEventListener('change', () => {
+        if (cb.checked) sel[col].delete(v); else sel[col].add(v);
+        apply();
+        updateTriggerText(trigger, col);
+      });
+    });
+    const actions = document.createElement('div');
+    actions.className = 'dropdown-actions';
+    const selAll = document.createElement('button');
+    selAll.textContent = 'Selecionar todos';
+    const clrAll = document.createElement('button');
+    clrAll.textContent = 'Limpar';
+    actions.appendChild(selAll);
+    actions.appendChild(clrAll);
+    selAll.addEventListener('click', () => {
+      list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = true; sel[col].delete(cb.dataset.value) });
+      sel[col].clear();
+      apply();
+      updateTriggerText(trigger, col);
+    });
+    clrAll.addEventListener('click', () => {
+      list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; sel[col].add(cb.dataset.value) });
+      apply();
+      updateTriggerText(trigger, col);
+    });
+    search.addEventListener('input', () => {
+      const q = search.value.toLowerCase();
+      list.querySelectorAll('.dropdown-option').forEach(opt => {
+        opt.style.display = opt.querySelector('span').textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    });
+    panel.appendChild(search);
+    panel.appendChild(list);
+    panel.appendChild(actions);
+    wrap.appendChild(trigger);
+    wrap.appendChild(panel);
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = panel.classList.toggle('open');
+      trigger.classList.toggle('open', isOpen);
+      if (isOpen) search.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) { panel.classList.remove('open'); trigger.classList.remove('open') }
+    });
+  });
+}
+
+function updateTriggerText(trigger, col) {
+  const count = sel[col].size;
+  trigger.textContent = count ? `${count} oculto(s)` : 'Todos';
+}
+
+function countBy(col, val) {
+  if (col === 'input' || col === 'output') {
+    return DATA.filter(r => (r[col]||[]).includes(val)).length;
+  }
+  return DATA.filter(r => r[col] === val).length;
+}
+
+// ── Cost sliders ────────────────────────────────────────────────────
+function syncSlider(sliderId, inputId, target) {
+  const slider = document.getElementById(sliderId);
+  const input = document.getElementById(inputId);
+  const update = (v) => {
+    v = parseFloat(v);
+    if (isNaN(v)) return;
+    const mn = parseFloat(slider.min);
+    const mx = parseFloat(slider.max);
+    if (v < mn) v = mn;
+    if (v > mx) v = mx;
+    slider.value = v;
+    input.value = v;
+    sel[target] = v;
+    apply();
+  };
+  slider.addEventListener('input', () => update(slider.value));
+  input.addEventListener('input', () => update(input.value));
+  input.addEventListener('change', () => update(input.value));
+}
+
+function setupSlider(sliderId, inputId, target) {
+  syncSlider(sliderId, inputId, target);
+}
+
+// ── Apply filters ───────────────────────────────────────────────────
+function apply() {
+  let rows = DATA.filter(r => {
+    if (sel.familia.size && sel.familia.has(r.familia)) return false;
+    if (sel.modelo.size && sel.modelo.has(r.modelo)) return false;
+    if (sel.contexto.size && sel.contexto.has(r.contexto)) return false;
+    if (sel.input.size && (!r.input || !r.input.some(v => sel.input.has(v)))) return false;
+    if (sel.output.size && (!r.output || !r.output.some(v => sel.output.has(v)))) return false;
+    if (r.custo_in !== null && r.custo_in !== undefined) {
+      if (r.custo_in < sel.costInMin || r.custo_in > sel.costInMax) return false;
+    }
+    if (r.custo_out !== null && r.custo_out !== undefined) {
+      if (r.custo_out < sel.costOutMin || r.custo_out > sel.costOutMax) return false;
+    }
+    return true;
+  });
+  render(rows);
+}
+
+// ── Init ────────────────────────────────────────────────────────────
+render(DATA);
+buildDropdowns();
+setupSlider('costInMin','costInMinInput','costInMin');
+setupSlider('costInMax','costInMaxInput','costInMax');
+setupSlider('costOutMin','costOutMinInput','costOutMin');
+setupSlider('costOutMax','costOutMaxInput','costOutMax');
+
+// ── Sticky header: posiciona o thead logo abaixo dos filtros fixos ──
+function setStickTop() {
+  const f = document.getElementById('filters');
+  if (f) document.documentElement.style.setProperty('--stick-top', f.offsetHeight + 'px');
+}
+setStickTop();
+window.addEventListener('load', setStickTop);
+window.addEventListener('resize', setStickTop);
+
+// ── Sort (multi-coluna como Excel) ──────────────────────────────────
+let sorters = [];
+
+function parseCtx(s) {
+  if (!s) return null;
+  const tokens = [];
+  const re = /([\d.]+)\s*(M|K)/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const n = parseFloat(m[1]);
+    const u = m[2];
+    tokens.push(u === 'M' ? n * 1000 : n);
+  }
+  if (!tokens.length) return null;
+  return Math.max.apply(null, tokens);
+}
+
+function parseParams(s) {
+  if (!s) return null;
+  const m = s.match(/([\d.]+)\s*(T|B|M)/);
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  if (m[2] === 'T') return n * 1000;
+  if (m[2] === 'M') return n / 1000;
+  return n;
+}
+
+function getVal(row, col) {
+  if (col === 'custo_in' || col === 'custo_out' || col === 'custo_cache' || col === 'custo_cache_write' || col === 'swe_verified' || col === 'terminal_bench') {
+    const v = row[col];
+    return v === null || v === undefined ? -Infinity : v;
+  }
+  if (col === 'contexto') return parseCtx(row.contexto) ?? -Infinity;
+  if (col === 'params_total') return parseParams(row.params_total) ?? -Infinity;
+  if (col === 'params_ativos') return parseParams(row.params_ativos) ?? -Infinity;
+  let v = row[col];
+  return typeof v === 'string' ? v.toLowerCase() : String(v||'').toLowerCase();
+}
+
+function applySort() {
+  const cmp = (a, b) => {
+    for (const s of sorters) {
+      const va = getVal(a, s.col), vb = getVal(b, s.col);
+      if (va < vb) return -s.dir;
+      if (va > vb) return s.dir;
+    }
+    return 0;
+  };
+  DATA.sort(cmp);
+  apply();
+}
+
+function getSortSpan(th) {
+  let s = th.querySelector('.sort');
+  if (!s) {
+    s = document.createElement('span');
+    s.className = 'sort';
+    th.appendChild(document.createTextNode(' '));
+    th.appendChild(s);
+  }
+  return s;
+}
+
+function renderSortUI() {
+  document.querySelectorAll('th[data-col]').forEach(th => {
+    const col = th.dataset.col;
+    const sortSpan = getSortSpan(th);
+    let orderSpan = th.querySelector('.sort-order');
+    const idx = sorters.findIndex(s => s.col === col);
+    if (idx === -1) {
+      sortSpan.textContent = '▲';
+      sortSpan.classList.remove('active');
+      if (orderSpan) orderSpan.remove();
+    } else {
+      sortSpan.textContent = sorters[idx].dir === 1 ? '▲' : '▼';
+      sortSpan.classList.add('active');
+      if (!orderSpan) {
+        orderSpan = document.createElement('span');
+        orderSpan.className = 'sort-order';
+        sortSpan.after(orderSpan);
+      }
+      orderSpan.textContent = idx + 1;
+    }
+  });
+}
+
+document.querySelectorAll('th[data-col]').forEach(th => {
+  th.addEventListener('click', (e) => {
+    const col = th.dataset.col;
+    if (e.shiftKey) {
+      const existing = sorters.findIndex(s => s.col === col);
+      if (existing !== -1) {
+        sorters[existing].dir *= -1;
+      } else {
+        sorters.push({ col, dir: 1 });
+      }
+    } else {
+      if (sorters.length === 1 && sorters[0].col === col) {
+        sorters[0].dir *= -1;
+      } else {
+        sorters = [{ col, dir: 1 }];
+      }
+    }
+    renderSortUI();
+    applySort();
+  });
+});
+</script>
+<button class="theme-btn" id="themeBtn" title="Alternar modo escuro">🌙</button>
+<script>
+const themeBtn = document.getElementById('themeBtn');
+const stored = localStorage.getItem('theme');
+if (stored === 'dark') { document.body.classList.add('dark'); themeBtn.textContent = '☀️' }
+themeBtn.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  themeBtn.textContent = isDark ? '☀️' : '🌙';
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+});
+</script>
+</body>
+</html>
